@@ -28,8 +28,9 @@ export default function GameScreen({ navigation }) {
   const dispatch = useDispatch();
   const { game, currentQuestion, currentLevel, currentPrize, lifelines, removedOptions, answerResult, answering, timingOut, lifelineLoading, error } = useSelector((state) => state.game);
   const [timeRemaining, setTimeRemaining] = useState(60);
+  const [lastAnswerMap, setLastAnswerMap] = useState(null);
   // The question ID is the lifecycle key: re-renders never reshuffle the same question.
-  const shuffledOptions = useMemo(() => shuffleOptions(currentQuestion?.options), [currentQuestion?.id]);
+  const shuffledOptions = useMemo(() => shuffleOptions(currentQuestion?.options), [currentQuestion?.id, currentQuestion?.options]);
   const originalToDisplay = useMemo(
     () => Object.fromEntries(shuffledOptions.map(({ letter, originalLetter }) => [originalLetter, letter])),
     [shuffledOptions],
@@ -86,6 +87,7 @@ export default function GameScreen({ navigation }) {
   const answer = (originalLetter) => {
     if (busy) return;
     dispatch(clearGameError());
+    setLastAnswerMap(originalToDisplay);
     dispatch(answerQuestion(originalLetter));
   };
 
@@ -104,7 +106,7 @@ export default function GameScreen({ navigation }) {
     return <SafeAreaView style={styles.safe}><View style={styles.center}><ActivityIndicator size="large" color="#176B5B" /><Text style={styles.body}>Đang tải câu hỏi…</Text></View></SafeAreaView>;
   }
 
-  const correctAnswerLabel = originalToDisplay[answerResult?.correctAnswer] || answerResult?.correctAnswer;
+  const correctAnswerLabel = lastAnswerMap?.[answerResult?.correctAnswer] || answerResult?.correctAnswer;
 
   return (
     <SafeAreaView style={styles.safe}>
