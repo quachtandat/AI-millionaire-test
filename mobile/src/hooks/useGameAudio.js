@@ -10,17 +10,22 @@ export function useGameAudio() {
   const victory = useAudioPlayer(require('../../assets/audio/victory.wav'));
   const gameOver = useAudioPlayer(require('../../assets/audio/game-over.wav'));
   const [enabled, setEnabled] = useState(true);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let active = true;
     AsyncStorage.getItem(SOUND_SETTING_KEY)
-      .then((value) => { if (active && value !== null) setEnabled(value === 'true'); })
-      .catch(() => {});
+      .then((value) => {
+        if (!active) return;
+        setEnabled(value === null ? true : value === 'true');
+        setReady(true);
+      })
+      .catch(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
 
   const play = useCallback((kind) => {
-    if (!enabled) return;
+    if (!ready || !enabled) return;
     const players = [correct, wrong, victory, gameOver];
     const player = ({ correct, wrong, victory, 'game-over': gameOver })[kind];
     if (!player) return;
@@ -30,20 +35,21 @@ export function useGameAudio() {
       player.seekTo(0);
       player.play();
     } catch (_) {
-      // Audio is optional; a playback failure must never interrupt gameplay.
+      // Audio playback is optional and must never interrupt gameplay.
     }
-  }, [enabled, correct, wrong, victory, gameOver]);
+  }, [ready, enabled, correct, wrong, victory, gameOver]);
 
   const toggle = useCallback(async () => {
+    if (!ready) return;
     const next = !enabled;
     setEnabled(next);
     try { await AsyncStorage.setItem(SOUND_SETTING_KEY, String(next)); } catch (_) {}
     if (!next) [correct, wrong, victory, gameOver].forEach((player) => player.pause());
-  }, [enabled, correct, wrong, victory, gameOver]);
+  }, [ready, enabled, correct, wrong, victory, gameOver]);
 
   useEffect(() => () => {
     [correct, wrong, victory, gameOver].forEach((player) => player.pause());
   }, [correct, wrong, victory, gameOver]);
 
-  return { enabled, toggle, play };
+  return { enabled, ready, toggle, play };
 }
