@@ -1,11 +1,13 @@
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useEffect, useRef } from 'react';
+import { useGameAudio } from '../../hooks/useGameAudio';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearGame, startGame } from '../../redux/slices/gameSlice';
 
 export default function ResultScreen({ navigation }) {
   const dispatch = useDispatch();
+  const { enabled: soundEnabled, toggle: toggleSound, play: playSound } = useGameAudio();
   const entrance = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -22,6 +24,10 @@ export default function ResultScreen({ navigation }) {
   const stopped = answerResult?.gameStatus === 'stopped';
   const timedOut = answerResult?.timedOut;
 
+  useEffect(() => {
+    if (answerResult?.gameOver) playSound(won ? 'victory' : 'game-over');
+  }, [answerResult?.gameOver, won, playSound]);
+
   const playAgain = async () => {
     dispatch(clearGame());
     const result = await dispatch(startGame());
@@ -32,6 +38,7 @@ export default function ResultScreen({ navigation }) {
     <SafeAreaView style={styles.safe}>
       <Animated.View style={[styles.container, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
         <View style={[styles.icon, won && styles.iconWin]}><Text style={styles.iconText}>{won ? '✦' : stopped ? 'Ⅱ' : '!'}</Text></View>
+        <Pressable accessibilityRole="button" onPress={toggleSound} style={styles.soundToggle}><Text style={styles.soundToggleText}>{soundEnabled ? "Âm thanh: Bật" : "Âm thanh: Tắt"}</Text></Pressable>
         <Text style={styles.eyebrow}>{isPractice ? 'SMART PRACTICE' : won ? 'CHÚC MỪNG BẠN' : stopped ? 'CUỘC CHƠI ĐÃ DỪNG' : timedOut ? 'HẾT THỜI GIAN' : 'KẾT THÚC LƯỢT CHƠI'}</Text>
         <Text style={styles.title}>{isPractice && won ? 'Bạn đã hoàn thành lượt luyện tập!' : won ? 'Bạn đã chinh phục đỉnh cao!' : stopped ? 'Bạn đã dừng cuộc chơi.' : timedOut ? 'Bạn đã hết 60 giây để trả lời.' : 'Lần sau sẽ tiến xa hơn.'}</Text>
         <View style={styles.summary}><Text style={styles.summaryLabel}>{isPractice ? 'CÂU ĐÃ LUYỆN' : 'MỨC ĐẠT ĐƯỢC'}</Text><Text style={styles.level}>{isPractice ? `${currentLevel} / ${game.total_questions || game.totalQuestions || 10}` : `Câu ${currentLevel}`}</Text>{!isPractice ? <><View style={styles.divider} /><Text style={styles.summaryLabel}>TIỀN THƯỞNG</Text><Text style={styles.prize}>{Number(currentPrize).toLocaleString('vi-VN')} ₫</Text></> : null}</View>
@@ -47,6 +54,7 @@ export default function ResultScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F7F4' }, container: { flex: 1, justifyContent: 'center', padding: 24 }, icon: { width: 68, height: 68, borderRadius: 22, backgroundColor: '#FBE6E4', alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 24 }, iconWin: { backgroundColor: '#DFF1E7' }, iconText: { color: '#176B5B', fontSize: 30, fontWeight: '700' },
+  soundToggle: { alignSelf: 'flex-end', minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 }, soundToggleText: { color: '#66736D', fontSize: 12, fontWeight: '700' },
   eyebrow: { color: '#176B5B', fontSize: 12, fontWeight: '700', letterSpacing: 1.2, textAlign: 'center' }, title: { color: '#14251F', fontSize: 30, lineHeight: 35, fontWeight: '700', textAlign: 'center', marginTop: 12 },
   summary: { backgroundColor: '#FFFFFF', borderRadius: 22, padding: 24, marginTop: 28, marginBottom: 24 }, summaryLabel: { color: '#77847D', fontSize: 12, fontWeight: '700', letterSpacing: 1 }, level: { color: '#14251F', fontSize: 22, fontWeight: '700', marginTop: 8 }, explanation: { color: '#52645B', fontSize: 14, lineHeight: 21, marginTop: 10 }, divider: { height: 1, backgroundColor: '#E7ECE8', marginVertical: 20 }, prize: { color: '#176B5B', fontSize: 30, fontWeight: '700', marginTop: 8 },
   error: { color: '#B63838', textAlign: 'center', marginBottom: 12 }, primary: { minHeight: 54, borderRadius: 16, backgroundColor: '#176B5B', alignItems: 'center', justifyContent: 'center' }, disabled: { opacity: 0.6 }, primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' }, secondary: { minHeight: 52, alignItems: 'center', justifyContent: 'center', marginTop: 12 }, secondaryText: { color: '#52645B', fontSize: 12, fontWeight: '700' },
