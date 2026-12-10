@@ -31,6 +31,10 @@ jobs:
         working-directory: mobile
         run: npm ci
 
+      - name: Test answer shuffle mapping
+        working-directory: mobile
+        run: npm run test:answers
+
       - name: Check Expo dependencies
         working-directory: mobile
         run: npx expo install --check || echo "::warning::Existing Expo/RN patch versions differ from the SDK recommendation. Kept unchanged per project constraint."
