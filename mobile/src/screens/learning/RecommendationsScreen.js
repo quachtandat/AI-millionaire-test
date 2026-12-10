@@ -7,7 +7,7 @@ import { clearGame, startSmartQuiz } from '../../redux/slices/gameSlice';
 import { useDispatch, useSelector } from 'react-redux';
 
 export default function RecommendationsScreen({ navigation }) {
-  const dispatch = useDispatch(); const [items, setItems] = useState([]); const [error, setError] = useState(''); const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const dispatch = useDispatch(); const [items, setItems] = useState([]); const [error, setError] = useState(''); const [loadingRecommendations, setLoadingRecommendations] = useState(true);
   const { loading } = useSelector((state) => state.game);
   const load = useCallback(async () => { setLoadingRecommendations(true); setError(''); try { const data = await learningService.getRecommendations(); setItems(data.recommendations || []); } catch (_) { setError('Không thể tải gợi ý ôn tập.'); } finally { setLoadingRecommendations(false); } }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
