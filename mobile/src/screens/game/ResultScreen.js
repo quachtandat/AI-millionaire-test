@@ -7,7 +7,8 @@ import { clearGame, startGame } from '../../redux/slices/gameSlice';
 
 export default function ResultScreen({ navigation }) {
   const dispatch = useDispatch();
-  const { enabled: soundEnabled, toggle: toggleSound, play: playSound } = useGameAudio();
+  const { enabled: soundEnabled, ready: soundReady, toggle: toggleSound, play: playSound } = useGameAudio();
+  const playedEndResult = useRef(null);
   const entrance = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -25,8 +26,10 @@ export default function ResultScreen({ navigation }) {
   const timedOut = answerResult?.timedOut;
 
   useEffect(() => {
-    if (answerResult?.gameOver) playSound(won ? 'victory' : 'game-over');
-  }, [answerResult?.gameOver, won, playSound]);
+    if (!soundReady || !answerResult?.gameOver || playedEndResult.current === answerResult) return;
+    playedEndResult.current = answerResult;
+    playSound(won ? 'victory' : 'game-over');
+  }, [answerResult, soundReady, won, playSound]);
 
   const playAgain = async () => {
     dispatch(clearGame());
