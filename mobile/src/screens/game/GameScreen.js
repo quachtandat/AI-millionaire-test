@@ -65,7 +65,7 @@ export default function GameScreen({ navigation }) {
   }, [answerResult, navigation, lastAnswerMap]);
 
   useEffect(() => {
-    if (!soundReady || !answerResult || answerResult.gameOver || soundedAnswer.current === answerResult) return;
+    if (!soundReady || !answerResult || soundedAnswer.current === answerResult) return;
     soundedAnswer.current = answerResult;
     playSound(answerResult.isCorrect ? 'correct' : 'wrong');
   }, [answerResult, soundReady, playSound]);
