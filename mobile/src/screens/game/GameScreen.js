@@ -170,8 +170,8 @@ export default function GameScreen({ navigation }) {
             <View style={[styles.timerBadge, displayTimeRemaining <= 10 && styles.timerUrgent]}>
               <Text style={[styles.timerText, displayTimeRemaining <= 10 && styles.timerTextUrgent]}>◷  {displayTimeRemaining}s</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} onPress={toggleSound} style={styles.soundToggle}>
-              <Text style={styles.soundToggleText}>{soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} onPress={toggleSound} disabled={!soundReady} style={styles.soundToggle}>
+              <Text style={styles.soundToggleText}>{!soundReady ? 'Âm thanh: …' : soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</Text>
             </Pressable>
           </View>
         </View>
