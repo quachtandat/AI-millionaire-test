@@ -178,7 +178,7 @@ export default function GameScreen({ navigation }) {
         <View style={styles.timerTrack}><View style={[styles.timerProgress, displayTimeRemaining <= 10 && styles.timerProgressUrgent, { width: `${(displayTimeRemaining / 60) * 100}%` }]} /></View>
         {!isPractice ? <PrizeLadder currentLevel={displayLevel} /> : null}
         <View style={styles.questionCard}><Text style={styles.question}>{displayQuestion.text}</Text></View>
-        {feedbackResult?.isCorrect && !feedbackResult?.gameOver ? <View accessibilityRole="alert" style={styles.success}><Text style={styles.successText}>✓  Chính xác! Bạn đã lên câu {displayLevel + 1}.</Text>{feedbackResult.explanation ? <Text style={styles.successText}>{feedbackResult.explanation}</Text> : null}</View> : null}
+        {feedbackResult?.isCorrect && !feedbackResult?.gameOver ? <View accessibilityRole="alert" style={styles.success}><Text style={styles.successText}>✓  Chính xác! Bạn đã lên câu {Number(displayLevel) + 1}.</Text>{feedbackResult.explanation ? <Text style={styles.successText}>{feedbackResult.explanation}</Text> : null}</View> : null}
         {isPractice && feedbackResult && !feedbackResult.isCorrect && !feedbackResult.gameOver ? <View accessibilityRole="alert" style={styles.feedbackWrong}><Text style={styles.feedbackWrongText}>Đáp án đúng: {correctAnswerLabel}</Text>{feedbackResult.explanation ? <Text style={styles.feedbackWrongText}>{feedbackResult.explanation}</Text> : null}</View> : null}
         <View style={styles.options}>
           {displayOptions.map(({ letter, originalLetter, text }) => (
