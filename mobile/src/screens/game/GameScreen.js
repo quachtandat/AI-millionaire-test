@@ -36,7 +36,7 @@ export default function GameScreen({ navigation }) {
   const handledAnswer = useRef(null);
   const soundedAnswer = useRef(null);
   // The question ID is the lifecycle key: re-renders never reshuffle the same question.
-  const shuffledOptions = useMemo(() => shuffleOptions(currentQuestion?.options), [currentQuestion?.id, currentQuestion?.options]);
+  const shuffledOptions = useMemo(() => shuffleOptions(currentQuestion?.options), [currentQuestion?.id]);
   const originalToDisplay = useMemo(
     () => Object.fromEntries(shuffledOptions.map(({ letter, originalLetter }) => [originalLetter, letter])),
     [shuffledOptions],
@@ -65,8 +65,8 @@ export default function GameScreen({ navigation }) {
     if (!answerResult || handledAnswer.current === answerResult) return;
     handledAnswer.current = answerResult;
     Vibration.vibrate(answerResult.isCorrect ? 35 : 110);
-    if (answerResult.gameOver) navigation.replace('Result');
-  }, [answerResult, navigation]);
+    if (answerResult.gameOver) navigation.replace('Result', { answerMap: lastAnswerMap });
+  }, [answerResult, navigation, lastAnswerMap]);
 
   useEffect(() => {
     if (!soundReady || !answerResult || answerResult.gameOver || soundedAnswer.current === answerResult) return;
