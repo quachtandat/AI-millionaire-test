@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { shuffleOptions } = require('../src/utils/shuffleAnswers.cjs');
+const { shuffleOptions } = require('../src/utils/shuffleAnswers.js');
 
 test('assigns fresh A-D labels while preserving original answer keys and content', () => {
   const source = { A: 'Alpha', B: 'Bravo', C: 'Charlie', D: 'Delta' };
