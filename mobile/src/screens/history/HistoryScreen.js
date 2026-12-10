@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { loadHistory } from '../../redux/slices/historySlice';
 import { useFocusEffect } from '@react-navigation/native';
 import EmptyState from '../../components/EmptyState';
-import { clearGameError, startGame } from '../../redux/slices/gameSlice';
+import { clearGame, startGame } from '../../redux/slices/gameSlice';
 
 const statusLabel = { won: 'Đã thắng', lost: 'Đã thua', stopped: 'Đã dừng', playing: 'Đang chơi' };
 
@@ -16,7 +16,7 @@ export default function HistoryScreen({ navigation }) {
   useFocusEffect(useCallback(() => { dispatch(loadHistory()); }, [dispatch]));
 
   const startFromEmpty = async () => {
-    dispatch(clearGameError());
+    dispatch(clearGame());
     const result = await dispatch(startGame());
     if (startGame.fulfilled.match(result)) navigation.navigate('Game');
   };
