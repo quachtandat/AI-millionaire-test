@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { logoutUser } from '../../redux/slices/authSlice';
-import { clearGameError, startGame, startSmartQuiz } from '../../redux/slices/gameSlice';
+import { clearGame, startGame, startSmartQuiz } from '../../redux/slices/gameSlice';
 import AppButton from '../../components/AppButton';
 import Avatar from '../../components/Avatar';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -19,7 +19,7 @@ export default function HomeScreen({ navigation }) {
   useFocusEffect(useCallback(() => { dispatch(loadStatistics()); }, [dispatch]));
 
   const play = async (navigation) => {
-    dispatch(clearGameError());
+    dispatch(clearGame());
     const result = await dispatch(startGame());
     if (startGame.fulfilled.match(result)) navigation.navigate('Game');
   };
