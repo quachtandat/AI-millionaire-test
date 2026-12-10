@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, Vibration } from 'react-native';
+import { useGameAudio } from '../../hooks/useGameAudio';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { activateLifeline, answerQuestion, clearGameError, clearLifelineResult, stopGame, timeoutCurrentGame } from '../../redux/slices/gameSlice';
@@ -29,6 +30,9 @@ export default function GameScreen({ navigation }) {
   const { game, currentQuestion, currentLevel, currentPrize, lifelines, removedOptions, answerResult, answering, timingOut, lifelineLoading, error } = useSelector((state) => state.game);
   const [timeRemaining, setTimeRemaining] = useState(60);
   const [lastAnswerMap, setLastAnswerMap] = useState(null);
+  const [selectedOriginal, setSelectedOriginal] = useState(null);
+  const [feedbackQuestionId, setFeedbackQuestionId] = useState(null);
+  const { enabled: soundEnabled, toggle: toggleSound, play: playSound } = useGameAudio();
   // The question ID is the lifecycle key: re-renders never reshuffle the same question.
   const shuffledOptions = useMemo(() => shuffleOptions(currentQuestion?.options), [currentQuestion?.id, currentQuestion?.options]);
   const originalToDisplay = useMemo(
@@ -56,8 +60,11 @@ export default function GameScreen({ navigation }) {
   }), [confirmStop, game?.status, navigation]);
 
   useEffect(() => {
-    if (answerResult?.gameOver) navigation.replace('Result');
-  }, [answerResult?.gameOver, navigation]);
+    if (!answerResult) return;
+    if (!answerResult.gameOver) playSound(answerResult.isCorrect ? 'correct' : 'wrong');
+    Vibration.vibrate(answerResult.isCorrect ? 35 : 110);
+    if (answerResult.gameOver) navigation.replace('Result');
+  }, [answerResult, navigation, playSound]);
 
   useEffect(() => {
     setTimeRemaining(60);
@@ -88,6 +95,8 @@ export default function GameScreen({ navigation }) {
     if (busy) return;
     dispatch(clearGameError());
     setLastAnswerMap(originalToDisplay);
+    setSelectedOriginal(originalLetter);
+    setFeedbackQuestionId(currentQuestion.id);
     dispatch(answerQuestion(originalLetter));
   };
 
@@ -116,8 +125,13 @@ export default function GameScreen({ navigation }) {
             <Text style={styles.eyebrow}>{isPractice ? `LUYỆN TẬP ${currentLevel} / ${game.total_questions || game.totalQuestions || 10}` : `CÂU HỎI ${currentLevel} / 15`}</Text>
             {!isPractice ? <Text style={styles.prize}>{Number(currentPrize).toLocaleString('vi-VN')} ₫</Text> : <Text style={styles.prize}>Độ khó: {currentQuestion.difficulty}</Text>}
           </View>
-          <View style={[styles.timerBadge, timeRemaining <= 10 && styles.timerUrgent]}>
-            <Text style={[styles.timerText, timeRemaining <= 10 && styles.timerTextUrgent]}>◷  {timeRemaining}s</Text>
+          <View style={styles.topActions}>
+            <View style={[styles.timerBadge, timeRemaining <= 10 && styles.timerUrgent]}>
+              <Text style={[styles.timerText, timeRemaining <= 10 && styles.timerTextUrgent]}>◷  {timeRemaining}s</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} onPress={toggleSound} style={styles.soundToggle}>
+              <Text style={styles.soundToggleText}>{soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</Text>
+            </Pressable>
           </View>
         </View>
         <View style={styles.timerTrack}><View style={[styles.timerProgress, timeRemaining <= 10 && styles.timerProgressUrgent, { width: `${(timeRemaining / 60) * 100}%` }]} /></View>
@@ -133,6 +147,11 @@ export default function GameScreen({ navigation }) {
               text={text}
               removed={removedOptions.includes(originalLetter)}
               disabled={busy}
+              status={feedbackQuestionId === currentQuestion.id && answerResult && !answering
+                ? originalLetter === selectedOriginal
+                  ? answerResult.isCorrect ? 'correct' : 'wrong'
+                  : !answerResult.isCorrect && originalLetter === answerResult.correctAnswer ? 'correct' : undefined
+                : undefined}
               onPress={() => answer(originalLetter)}
             />
           ))}
@@ -172,6 +191,9 @@ const styles = StyleSheet.create({
   timerUrgent: { backgroundColor: '#FBE6E4' },
   timerText: { color: '#176B5B', fontSize: 14, fontWeight: '700' },
   timerTextUrgent: { color: '#B63838' },
+  topActions: { alignItems: 'flex-end', gap: 6 },
+  soundToggle: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },
+  soundToggleText: { color: '#66736D', fontSize: 11, fontWeight: '700' },
   timerTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: '#E2E9E4', marginTop: -12, marginBottom: 16 },
   timerProgress: { height: '100%', backgroundColor: '#176B5B' },
   timerProgressUrgent: { backgroundColor: '#B63838' },
