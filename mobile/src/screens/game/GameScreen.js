@@ -7,7 +7,7 @@ import { activateLifeline, answerQuestion, clearGameError, clearLifelineResult, 
 import PrizeLadder from '../../components/PrizeLadder';
 import QuestionOption from '../../components/QuestionOption';
 import LifelineButton from '../../components/LifelineButton';
-import { shuffleOptions } from '../../utils/shuffleAnswers.cjs';
+import { shuffleOptions } from '../../utils/shuffleAnswers';
 
 export default function GameScreen({ navigation }) {
   const [lifelineDisplay, setLifelineDisplay] = useState(null);
