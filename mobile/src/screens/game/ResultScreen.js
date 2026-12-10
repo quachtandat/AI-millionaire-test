@@ -40,7 +40,7 @@ export default function ResultScreen({ navigation }) {
         <Pressable accessibilityRole="button" disabled={loading} onPress={playAgain} style={[styles.primary, loading && styles.disabled]}>{loading ? <Text style={styles.primaryText}>ĐANG TẠO VÁN MỚI…</Text> : <Text style={styles.primaryText}>CHƠI LẠI</Text>}</Pressable>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Main', { screen: 'HistoryTab' })} style={styles.secondary}><Text style={styles.secondaryText}>XEM LỊCH SỬ</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => { dispatch(clearGame()); navigation.popToTop(); }} style={styles.secondary}><Text style={styles.secondaryText}>VỀ TRANG CHỦ</Text></Pressable>
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
