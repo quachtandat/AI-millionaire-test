@@ -1,0 +1,69 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - ".github/workflows/build-android-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Check Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing EXPO_TOKEN repository secret. Add an Expo access token in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Check Expo dependencies
+        working-directory: mobile
+        run: npx expo install --check
+
+      - name: Build installable APK
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest build --platform android --profile preview --non-interactive --wait
+
+      - name: Download APK
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx eas-cli@latest build:list --platform android --limit 1 --json > eas-builds.json
+          APK_URL="$(node -e 'const fs=require("fs"); const data=JSON.parse(fs.readFileSync("eas-builds.json","utf8")); const build=Array.isArray(data)?data[0]:data.builds?.[0]; const url=build?.artifacts?.buildUrl || build?.artifacts?.applicationArchiveUrl; if(!url) process.exit(2); process.stdout.write(url);')"
+          curl --fail --location "$APK_URL" --output ai-millionaire-preview.apk
+          test -s ai-millionaire-preview.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-millionaire-preview-apk
+          path: mobile/ai-millionaire-preview.apk
+          if-no-files-found: error
+          retention-days: 7
