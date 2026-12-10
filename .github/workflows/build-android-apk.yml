@@ -35,6 +35,10 @@ jobs:
         working-directory: mobile
         run: npx expo install --check || echo "::warning::Existing Expo/RN patch versions differ from the SDK recommendation. Kept unchanged per project constraint."
 
+      - name: Bundle Android JavaScript
+        working-directory: mobile
+        run: npx expo export --platform android --output-dir /tmp/ai-millionaire-export
+
       - name: Check Expo token
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
