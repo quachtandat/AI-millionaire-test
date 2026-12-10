@@ -7,22 +7,7 @@ import { activateLifeline, answerQuestion, clearGameError, clearLifelineResult, 
 import PrizeLadder from '../../components/PrizeLadder';
 import QuestionOption from '../../components/QuestionOption';
 import LifelineButton from '../../components/LifelineButton';
-
-const OPTION_LABELS = ['A', 'B', 'C', 'D'];
-
-// Fisher-Yates: shuffle a copy so the API/Redux question remains untouched.
-function shuffleOptions(options) {
-  const entries = Object.entries(options || {}).filter(([, value]) => value != null && value !== '');
-  for (let index = entries.length - 1; index > 0; index -= 1) {
-    const randomIndex = Math.floor(Math.random() * (index + 1));
-    [entries[index], entries[randomIndex]] = [entries[randomIndex], entries[index]];
-  }
-  return entries.map(([originalLetter, text], index) => ({
-    letter: OPTION_LABELS[index],
-    originalLetter,
-    text,
-  }));
-}
+import { shuffleOptions } from '../../utils/shuffleAnswers.cjs';
 
 export default function GameScreen({ navigation }) {
   const [lifelineDisplay, setLifelineDisplay] = useState(null);
