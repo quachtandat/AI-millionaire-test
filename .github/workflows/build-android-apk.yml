@@ -27,6 +27,14 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Check Expo dependencies
+        working-directory: mobile
+        run: npx expo install --check
+
       - name: Check Expo token
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -35,14 +43,6 @@ jobs:
             echo "::error::Missing EXPO_TOKEN repository secret. Add an Expo access token in Settings > Secrets and variables > Actions."
             exit 1
           fi
-
-      - name: Install dependencies
-        working-directory: mobile
-        run: npm ci
-
-      - name: Check Expo dependencies
-        working-directory: mobile
-        run: npx expo install --check
 
       - name: Build installable APK
         working-directory: mobile
