@@ -75,7 +75,18 @@ export default function GameScreen({ navigation }) {
   }, [currentQuestion?.id]);
 
   useLayoutEffect(() => {
-    if (!currentQuestion) return;
+    const previous = questionSnapshot.current;
+    if (!currentQuestion) {
+      if (previous && answerResult?.gameOver) {
+        setDisplayOverride({ ...previous, answerResult });
+        if (transitionTimer.current) clearTimeout(transitionTimer.current);
+        transitionTimer.current = setTimeout(() => {
+          setDisplayOverride(null);
+          transitionTimer.current = null;
+        }, 850);
+      }
+      return;
+    }
     const snapshot = {
       question: currentQuestion,
       options: shuffledOptions,
@@ -86,7 +97,6 @@ export default function GameScreen({ navigation }) {
       removedOptions: [...removedOptions],
       selectedOriginal,
     };
-    const previous = questionSnapshot.current;
     if (previous && previous.question.id !== currentQuestion.id && answerResult) {
       setDisplayOverride({ ...previous, answerResult });
       if (transitionTimer.current) clearTimeout(transitionTimer.current);
@@ -144,18 +154,19 @@ export default function GameScreen({ navigation }) {
     }
   };
 
-  if (!currentQuestion) {
+  const activeQuestion = currentQuestion || displayOverride?.question;
+  if (!activeQuestion) {
     return <SafeAreaView style={styles.safe}><View style={styles.center}><ActivityIndicator size="large" color="#176B5B" /><Text style={styles.body}>Đang tải câu hỏi…</Text></View></SafeAreaView>;
   }
 
-  const displayQuestion = displayOverride?.question || currentQuestion;
+  const displayQuestion = displayOverride?.question || activeQuestion;
   const displayOptions = displayOverride?.options || shuffledOptions;
   const displayLevel = displayOverride?.level ?? currentLevel;
   const displayPrize = displayOverride?.prize ?? currentPrize;
   const displayTimeRemaining = displayOverride?.timeRemaining ?? timeRemaining;
   const displayRemovedOptions = displayOverride?.removedOptions || removedOptions;
   const displaySelectedOriginal = displayOverride?.selectedOriginal ?? selectedOriginal;
-  const feedbackResult = displayOverride?.answerResult || (feedbackQuestionId === currentQuestion.id ? answerResult : null);
+  const feedbackResult = displayOverride?.answerResult || (feedbackQuestionId === activeQuestion.id ? answerResult : null);
   const feedbackAnswerMap = displayOverride?.originalToDisplay || lastAnswerMap;
   const correctAnswerLabel = feedbackAnswerMap?.[feedbackResult?.correctAnswer] || feedbackResult?.correctAnswer;
 
