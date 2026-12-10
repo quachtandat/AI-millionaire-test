@@ -48,12 +48,12 @@ export function useGameAudio() {
     try { await AsyncStorage.setItem(SOUND_SETTING_KEY, String(next)); } catch (_) {}
     if (!next) {
       playbackGeneration.current += 1;
-      playbackGeneration.current += 1;
-    [correct, wrong, victory, gameOver].forEach((player) => player.pause());
+      [correct, wrong, victory, gameOver].forEach((player) => player.pause());
     }
   }, [ready, enabled, correct, wrong, victory, gameOver]);
 
   useEffect(() => () => {
+    playbackGeneration.current += 1;
     [correct, wrong, victory, gameOver].forEach((player) => player.pause());
   }, [correct, wrong, victory, gameOver]);
 
