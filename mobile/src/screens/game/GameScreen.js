@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, Vibration } from 'react-native';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -74,7 +74,7 @@ export default function GameScreen({ navigation }) {
     setTimeRemaining(60);
   }, [currentQuestion?.id]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!currentQuestion) return;
     const snapshot = {
       question: currentQuestion,
