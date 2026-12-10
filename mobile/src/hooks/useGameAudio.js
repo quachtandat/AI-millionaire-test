@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useAudioPlayer } from 'expo-audio';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 
 const SOUND_SETTING_KEY = '@ai-millionaire/sound-enabled';
 
@@ -25,6 +25,11 @@ export function useGameAudio() {
   const wrong = useAudioPlayer(require('../../assets/audio/wrong.wav'));
   const victory = useAudioPlayer(require('../../assets/audio/victory.wav'));
   const gameOver = useAudioPlayer(require('../../assets/audio/game-over.wav'));
+  const correctStatus = useAudioPlayerStatus(correct);
+  const wrongStatus = useAudioPlayerStatus(wrong);
+  const victoryStatus = useAudioPlayerStatus(victory);
+  const gameOverStatus = useAudioPlayerStatus(gameOver);
+  const pendingKind = useRef(null);
   const [enabled, setEnabled] = useState(true);
   const [ready, setReady] = useState(false);
   const playbackGeneration = useRef(0);
@@ -44,7 +49,13 @@ export function useGameAudio() {
     if (!preference || !soundEnabledCache) return;
     const players = [correct, wrong, victory, gameOver];
     const player = ({ correct, wrong, victory, 'game-over': gameOver })[kind];
-    if (!player) return;
+    const status = ({ correct: correctStatus, wrong: wrongStatus, victory: victoryStatus, 'game-over': gameOverStatus })[kind];
+    if (!player || !status) return;
+    if (!status.isLoaded) {
+      // Keep the first feedback event until the bundled WAV has finished loading.
+      pendingKind.current = kind;
+      return;
+    }
     const generation = ++playbackGeneration.current;
     players.forEach((item) => item.pause());
     try {
@@ -55,7 +66,15 @@ export function useGameAudio() {
     } catch (_) {
       // Audio playback is optional and must never interrupt gameplay.
     }
-  }, [correct, wrong, victory, gameOver]);
+  }, [correct, wrong, victory, gameOver, correctStatus, wrongStatus, victoryStatus, gameOverStatus]);
+
+  const playersLoaded = correctStatus.isLoaded && wrongStatus.isLoaded && victoryStatus.isLoaded && gameOverStatus.isLoaded;
+  useEffect(() => {
+    if (!playersLoaded || !pendingKind.current) return;
+    const kind = pendingKind.current;
+    pendingKind.current = null;
+    play(kind);
+  }, [playersLoaded, play]);
 
   const toggle = useCallback(async () => {
     if (!ready) return;
@@ -64,6 +83,7 @@ export function useGameAudio() {
     setEnabled(next);
     try { await AsyncStorage.setItem(SOUND_SETTING_KEY, String(next)); } catch (_) {}
     if (!next) {
+      pendingKind.current = null;
       playbackGeneration.current += 1;
       [correct, wrong, victory, gameOver].forEach((player) => player.pause());
     }
