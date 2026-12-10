@@ -24,7 +24,7 @@ export default function HomeScreen({ navigation }) {
     if (startGame.fulfilled.match(result)) navigation.navigate('Game');
   };
   const playSmart = async () => {
-    dispatch(clearGameError());
+    dispatch(clearGame());
     const result = await dispatch(startSmartQuiz(null));
     if (startSmartQuiz.fulfilled.match(result)) navigation.navigate('Game');
   };
