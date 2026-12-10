@@ -156,7 +156,8 @@ export default function GameScreen({ navigation }) {
   const displayRemovedOptions = displayOverride?.removedOptions || removedOptions;
   const displaySelectedOriginal = displayOverride?.selectedOriginal ?? selectedOriginal;
   const feedbackResult = displayOverride?.answerResult || (feedbackQuestionId === currentQuestion.id ? answerResult : null);
-  const correctAnswerLabel = lastAnswerMap?.[feedbackResult?.correctAnswer] || feedbackResult?.correctAnswer;
+  const feedbackAnswerMap = displayOverride?.originalToDisplay || lastAnswerMap;
+  const correctAnswerLabel = feedbackAnswerMap?.[feedbackResult?.correctAnswer] || feedbackResult?.correctAnswer;
 
   return (
     <SafeAreaView style={styles.safe}>
