@@ -14,13 +14,13 @@ export default function MainNavigator() {
       tabBarActiveTintColor: '#176B5B',
       tabBarInactiveTintColor: '#84918A',
       tabBarLabelStyle: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
-      tabBarStyle: { height: 64, paddingTop: 8, borderTopColor: '#E7ECE8', backgroundColor: '#FFFFFF' },
-      tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 19, fontWeight: '700' }}>{'●'}</Text>,
+      tabBarStyle: { height: 68, paddingTop: 8, paddingBottom: 6, borderTopColor: '#E7ECE8', backgroundColor: '#FFFFFF', elevation: 0 },
+      tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 19, fontWeight: '700' }}>•</Text>,
     }}>
-      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: 'Trang chủ', tabBarLabel: 'Trang chủ', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 20 }}>⌂</Text> }} />
-      <Tab.Screen name="HistoryTab" component={HistoryScreen} options={{ title: 'Lịch sử', tabBarLabel: 'Lịch sử', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>◷</Text> }} />
-      <Tab.Screen name="RankingTab" component={RankingScreen} options={{ title: 'Xếp hạng', tabBarLabel: 'Xếp hạng', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>♛</Text> }} />
-      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Hồ sơ', tabBarLabel: 'Hồ sơ', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18 }}>♙</Text> }} />
+      <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: 'Trang chủ', tabBarLabel: 'Trang chủ', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 20, fontWeight: '600' }}>⌂</Text> }} />
+      <Tab.Screen name="HistoryTab" component={HistoryScreen} options={{ title: 'Lịch sử', tabBarLabel: 'Lịch sử', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 19, fontWeight: '600' }}>◷</Text> }} />
+      <Tab.Screen name="RankingTab" component={RankingScreen} options={{ title: 'Xếp hạng', tabBarLabel: 'Xếp hạng', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18, fontWeight: '600' }}>★</Text> }} />
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Hồ sơ', tabBarLabel: 'Hồ sơ', tabBarIcon: ({ color }) => <Text style={{ color, fontSize: 18, fontWeight: '600' }}>●</Text> }} />
     </Tab.Navigator>
   );
 }
