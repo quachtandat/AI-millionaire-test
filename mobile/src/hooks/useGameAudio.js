@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
 
@@ -11,6 +11,7 @@ export function useGameAudio() {
   const gameOver = useAudioPlayer(require('../../assets/audio/game-over.wav'));
   const [enabled, setEnabled] = useState(true);
   const [ready, setReady] = useState(false);
+  const playbackGeneration = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -29,11 +30,12 @@ export function useGameAudio() {
     const players = [correct, wrong, victory, gameOver];
     const player = ({ correct, wrong, victory, 'game-over': gameOver })[kind];
     if (!player) return;
-    players.forEach((item) => { if (item !== player) item.pause(); });
+    const generation = ++playbackGeneration.current;
+    players.forEach((item) => item.pause());
     try {
-      player.pause();
-      player.seekTo(0);
-      player.play();
+      Promise.resolve(player.seekTo(0)).then(() => {
+        if (generation === playbackGeneration.current && enabled) player.play();
+      }).catch(() => {});
     } catch (_) {
       // Audio playback is optional and must never interrupt gameplay.
     }
@@ -44,7 +46,11 @@ export function useGameAudio() {
     const next = !enabled;
     setEnabled(next);
     try { await AsyncStorage.setItem(SOUND_SETTING_KEY, String(next)); } catch (_) {}
-    if (!next) [correct, wrong, victory, gameOver].forEach((player) => player.pause());
+    if (!next) {
+      playbackGeneration.current += 1;
+      playbackGeneration.current += 1;
+    [correct, wrong, victory, gameOver].forEach((player) => player.pause());
+    }
   }, [ready, enabled, correct, wrong, victory, gameOver]);
 
   useEffect(() => () => {
