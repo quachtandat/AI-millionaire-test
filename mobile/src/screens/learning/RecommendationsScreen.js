@@ -7,16 +7,17 @@ import { startSmartQuiz } from '../../redux/slices/gameSlice';
 import { useDispatch, useSelector } from 'react-redux';
 
 export default function RecommendationsScreen({ navigation }) {
-  const dispatch = useDispatch(); const [items, setItems] = useState([]); const [error, setError] = useState('');
+  const dispatch = useDispatch(); const [items, setItems] = useState([]); const [error, setError] = useState(''); const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   const { loading } = useSelector((state) => state.game);
-  const load = useCallback(async () => { setError(''); try { const data = await learningService.getRecommendations(); setItems(data.recommendations || []); } catch (_) { setError('Không thể tải gợi ý ôn tập.'); } }, []);
+  const load = useCallback(async () => { setLoadingRecommendations(true); setError(''); try { const data = await learningService.getRecommendations(); setItems(data.recommendations || []); } catch (_) { setError('Không thể tải gợi ý ôn tập.'); } finally { setLoadingRecommendations(false); } }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   const start = async (categoryId) => { const result = await dispatch(startSmartQuiz(categoryId)); if (startSmartQuiz.fulfilled.match(result)) navigation.navigate('Game'); else setError(result.payload || 'Không thể bắt đầu luyện tập.'); };
   return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.content}>
     <Pressable onPress={() => navigation.goBack()}><Text style={styles.link}>‹  Quay lại</Text></Pressable><Text style={styles.title}>Gợi ý ôn tập</Text>
     {error ? <Pressable onPress={load}><Text style={styles.error}>{error} Thử lại</Text></Pressable> : null}
-    {!items.length && !error ? <View style={styles.card}><Text style={styles.body}>Chưa đủ dữ liệu để cá nhân hóa gợi ý. Hãy chơi thêm vài câu hỏi.</Text><Pressable onPress={() => start(null)} disabled={loading} style={styles.button}><Text style={styles.buttonText}>{loading ? 'ĐANG TẠO…' : 'BẮT ĐẦU LUYỆN TẬP'}</Text></Pressable></View> : null}
-    {items.map((item) => <View key={item.categoryId} style={styles.card}><Text style={styles.heading}>{item.categoryName}</Text><Text style={styles.meta}>Mức độ đề xuất: {item.difficulty}</Text><Text style={styles.body}>{item.reason}</Text><Pressable onPress={() => start(item.categoryId)} disabled={loading} style={[styles.button, loading && styles.disabled]}><Text style={styles.buttonText}>{loading ? 'ĐANG TẠO…' : 'LUYỆN CHỦ ĐỀ NÀY'}</Text></Pressable></View>)}
+    {loadingRecommendations ? <ActivityIndicator color="#176B5B" style={styles.loader} /> : null}
+    {!loadingRecommendations && !items.length && !error ? <View style={styles.card}><Text style={styles.body}>Chưa đủ dữ liệu để cá nhân hóa gợi ý. Hãy chơi thêm vài câu hỏi.</Text><Pressable onPress={() => start(null)} disabled={loading} style={styles.button}><Text style={styles.buttonText}>{loading ? 'ĐANG TẠO…' : 'BẮT ĐẦU LUYỆN TẬP'}</Text></Pressable></View> : null}
+    {!loadingRecommendations ? items.map((item) => <View key={item.categoryId} style={styles.card}><Text style={styles.heading}>{item.categoryName}</Text><Text style={styles.meta}>Mức độ đề xuất: {item.difficulty}</Text><Text style={styles.body}>{item.reason}</Text><Pressable onPress={() => start(item.categoryId)} disabled={loading} style={[styles.button, loading && styles.disabled]}><Text style={styles.buttonText}>{loading ? 'ĐANG TẠO…' : 'LUYỆN CHỦ ĐỀ NÀY'}</Text></Pressable></View>) : null}
     {loading ? <ActivityIndicator color="#176B5B" style={styles.loader} /> : null}
   </ScrollView></SafeAreaView>;
 }
