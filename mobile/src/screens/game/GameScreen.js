@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, Vibration } from 'react-native';
 import { useGameAudio } from '../../hooks/useGameAudio';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,7 +32,9 @@ export default function GameScreen({ navigation }) {
   const [lastAnswerMap, setLastAnswerMap] = useState(null);
   const [selectedOriginal, setSelectedOriginal] = useState(null);
   const [feedbackQuestionId, setFeedbackQuestionId] = useState(null);
-  const { enabled: soundEnabled, toggle: toggleSound, play: playSound } = useGameAudio();
+  const { enabled: soundEnabled, ready: soundReady, toggle: toggleSound, play: playSound } = useGameAudio();
+  const handledAnswer = useRef(null);
+  const soundedAnswer = useRef(null);
   // The question ID is the lifecycle key: re-renders never reshuffle the same question.
   const shuffledOptions = useMemo(() => shuffleOptions(currentQuestion?.options), [currentQuestion?.id, currentQuestion?.options]);
   const originalToDisplay = useMemo(
@@ -60,11 +62,17 @@ export default function GameScreen({ navigation }) {
   }), [confirmStop, game?.status, navigation]);
 
   useEffect(() => {
-    if (!answerResult) return;
-    if (!answerResult.gameOver) playSound(answerResult.isCorrect ? 'correct' : 'wrong');
+    if (!answerResult || handledAnswer.current === answerResult) return;
+    handledAnswer.current = answerResult;
     Vibration.vibrate(answerResult.isCorrect ? 35 : 110);
     if (answerResult.gameOver) navigation.replace('Result');
-  }, [answerResult, navigation, playSound]);
+  }, [answerResult, navigation]);
+
+  useEffect(() => {
+    if (!soundReady || !answerResult || answerResult.gameOver || soundedAnswer.current === answerResult) return;
+    soundedAnswer.current = answerResult;
+    playSound(answerResult.isCorrect ? 'correct' : 'wrong');
+  }, [answerResult, soundReady, playSound]);
 
   useEffect(() => {
     setTimeRemaining(60);
