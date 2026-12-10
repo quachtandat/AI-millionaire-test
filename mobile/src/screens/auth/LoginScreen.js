@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginGoogleUser } from '../../redux/slices/authSlice';
@@ -33,6 +33,7 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
       <View style={styles.container}>
         <View style={styles.brand}>
           <View style={styles.mark}><Text style={styles.markText}>AI</Text></View>
@@ -53,13 +54,15 @@ export default function LoginScreen() {
           <Text style={styles.footnote}>Email và mật khẩu không được sử dụng để đăng nhập.</Text>
         </View>
       </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F7F4' },
-  container: { flex: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
+  scrollContent: { flexGrow: 1 },
+  container: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 32 },
   brand: { alignItems: 'center', marginBottom: 36 },
   mark: { width: 64, height: 64, borderRadius: 22, backgroundColor: '#176B5B', alignItems: 'center', justifyContent: 'center', marginBottom: 22 },
   markText: { color: '#FFFFFF', fontSize: 24, fontWeight: '800', letterSpacing: -1 },
