@@ -40,7 +40,7 @@ export default function QuestionOption({ letter, text, disabled, removed, status
       >
         <Text style={[styles.letter, status === 'correct' && styles.correctText, status === 'wrong' && styles.wrongText]}>{letter}</Text>
         <Text style={[styles.text, status === 'correct' && styles.correctText, status === 'wrong' && styles.wrongText]}>{text}</Text>
-        {status === 'correct' ? <Text style={styles.statusMark}>✓</Text> : status === 'wrong' ? <Text style={styles.statusMark}>×</Text> : null}
+        {status === 'correct' ? <Text style={[styles.statusMark, styles.correctText]}>✓</Text> : status === 'wrong' ? <Text style={[styles.statusMark, styles.wrongText]}>×</Text> : null}
       </Pressable>
     </Animated.View>
   );
@@ -57,5 +57,5 @@ const styles = StyleSheet.create({
   text: { flex: 1, color: theme.colors.body, fontSize: 16, lineHeight: 24 },
   correctText: { color: '#176B45' },
   wrongText: { color: '#A52F2F' },
-  statusMark: { fontSize: 20, fontWeight: '800', color: '#176B45', marginLeft: 8 },
+  statusMark: { fontSize: 20, fontWeight: '800', marginLeft: 8 },
 });
