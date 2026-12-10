@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { learningService } from '../../services/learning.service';
-import { startSmartQuiz } from '../../redux/slices/gameSlice';
+import { clearGame, startSmartQuiz } from '../../redux/slices/gameSlice';
 import { useDispatch, useSelector } from 'react-redux';
 
 export default function RecommendationsScreen({ navigation }) {
@@ -11,7 +11,7 @@ export default function RecommendationsScreen({ navigation }) {
   const { loading } = useSelector((state) => state.game);
   const load = useCallback(async () => { setLoadingRecommendations(true); setError(''); try { const data = await learningService.getRecommendations(); setItems(data.recommendations || []); } catch (_) { setError('Không thể tải gợi ý ôn tập.'); } finally { setLoadingRecommendations(false); } }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  const start = async (categoryId) => { const result = await dispatch(startSmartQuiz(categoryId)); if (startSmartQuiz.fulfilled.match(result)) navigation.navigate('Game'); else setError(result.payload || 'Không thể bắt đầu luyện tập.'); };
+  const start = async (categoryId) => { dispatch(clearGame()); const result = await dispatch(startSmartQuiz(categoryId)); if (startSmartQuiz.fulfilled.match(result)) navigation.navigate('Game'); else setError(result.payload || 'Không thể bắt đầu luyện tập.'); };
   return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.content}>
     <Pressable onPress={() => navigation.goBack()}><Text style={styles.link}>‹  Quay lại</Text></Pressable><Text style={styles.title}>Gợi ý ôn tập</Text>
     {error ? <Pressable onPress={load}><Text style={styles.error}>{error} Thử lại</Text></Pressable> : null}
