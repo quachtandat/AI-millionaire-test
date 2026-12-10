@@ -1,10 +1,21 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearGame, startGame } from '../../redux/slices/gameSlice';
 
 export default function ResultScreen({ navigation }) {
   const dispatch = useDispatch();
+  const entrance = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(entrance, {
+      toValue: 1,
+      duration: 260,
+      useNativeDriver: true,
+    }).start();
+    return () => entrance.stopAnimation();
+  }, [entrance]);
   const { answerResult, currentLevel, currentPrize, loading, error, game } = useSelector((state) => state.game);
   const isPractice = game?.game_mode === 'practice';
   const won = answerResult?.gameStatus === 'won';
@@ -19,7 +30,7 @@ export default function ResultScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
+      <Animated.View style={[styles.container, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }]}>
         <View style={[styles.icon, won && styles.iconWin]}><Text style={styles.iconText}>{won ? '✦' : stopped ? 'Ⅱ' : '!'}</Text></View>
         <Text style={styles.eyebrow}>{isPractice ? 'SMART PRACTICE' : won ? 'CHÚC MỪNG BẠN' : stopped ? 'CUỘC CHƠI ĐÃ DỪNG' : timedOut ? 'HẾT THỜI GIAN' : 'KẾT THÚC LƯỢT CHƠI'}</Text>
         <Text style={styles.title}>{isPractice && won ? 'Bạn đã hoàn thành lượt luyện tập!' : won ? 'Bạn đã chinh phục đỉnh cao!' : stopped ? 'Bạn đã dừng cuộc chơi.' : timedOut ? 'Bạn đã hết 60 giây để trả lời.' : 'Lần sau sẽ tiến xa hơn.'}</Text>
