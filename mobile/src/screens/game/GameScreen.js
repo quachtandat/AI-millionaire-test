@@ -49,7 +49,8 @@ export default function GameScreen({ navigation }) {
   useEffect(() => {
     if (!answerResult || handledAnswer.current === answerResult) return;
     handledAnswer.current = answerResult;
-    Vibration.vibrate(answerResult.isCorrect ? 35 : 110);
+    if (answerResult.isCorrect === true) Vibration.vibrate(35);
+    else if (answerResult.isCorrect === false) Vibration.vibrate(110);
     if (answerResult.gameOver) navigation.replace('Result', { answerMap: lastAnswerMap });
   }, [answerResult, navigation, lastAnswerMap]);
 
