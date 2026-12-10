@@ -17,6 +17,10 @@ export default function GameScreen({ navigation }) {
   const [lastAnswerMap, setLastAnswerMap] = useState(null);
   const [selectedOriginal, setSelectedOriginal] = useState(null);
   const [feedbackQuestionId, setFeedbackQuestionId] = useState(null);
+  const [displayOverride, setDisplayOverride] = useState(null);
+  const questionSnapshot = useRef(null);
+  const transitionTimer = useRef(null);
+  const resultNavigationTimer = useRef(null);
   const { enabled: soundEnabled, ready: soundReady, toggle: toggleSound, play: playSound } = useGameAudio();
   const handledAnswer = useRef(null);
   const soundedAnswer = useRef(null);
@@ -26,7 +30,7 @@ export default function GameScreen({ navigation }) {
     () => Object.fromEntries(shuffledOptions.map(({ letter, originalLetter }) => [originalLetter, letter])),
     [shuffledOptions],
   );
-  const busy = answering || timingOut || lifelineLoading || timeRemaining === 0;
+  const busy = answering || timingOut || lifelineLoading || timeRemaining === 0 || Boolean(displayOverride);
   const isPractice = game?.game_mode === 'practice';
 
   const confirmStop = useCallback(() => {
@@ -51,7 +55,13 @@ export default function GameScreen({ navigation }) {
     handledAnswer.current = answerResult;
     if (answerResult.isCorrect === true) Vibration.vibrate(35);
     else if (answerResult.isCorrect === false) Vibration.vibrate(110);
-    if (answerResult.gameOver) navigation.replace('Result', { answerMap: lastAnswerMap });
+    if (answerResult.gameOver) {
+      if (resultNavigationTimer.current) clearTimeout(resultNavigationTimer.current);
+      resultNavigationTimer.current = setTimeout(() => {
+        navigation.replace('Result', { answerMap: lastAnswerMap });
+        resultNavigationTimer.current = null;
+      }, 850);
+    }
   }, [answerResult, navigation, lastAnswerMap]);
 
   useEffect(() => {
@@ -63,6 +73,35 @@ export default function GameScreen({ navigation }) {
   useEffect(() => {
     setTimeRemaining(60);
   }, [currentQuestion?.id]);
+
+  useEffect(() => {
+    if (!currentQuestion) return;
+    const snapshot = {
+      question: currentQuestion,
+      options: shuffledOptions,
+      originalToDisplay,
+      level: currentLevel,
+      prize: currentPrize,
+      timeRemaining,
+      removedOptions: [...removedOptions],
+      selectedOriginal,
+    };
+    const previous = questionSnapshot.current;
+    if (previous && previous.question.id !== currentQuestion.id && answerResult) {
+      setDisplayOverride({ ...previous, answerResult });
+      if (transitionTimer.current) clearTimeout(transitionTimer.current);
+      transitionTimer.current = setTimeout(() => {
+        setDisplayOverride(null);
+        transitionTimer.current = null;
+      }, 850);
+    }
+    questionSnapshot.current = snapshot;
+  }, [currentQuestion, currentQuestion?.id, shuffledOptions, originalToDisplay, currentLevel, currentPrize, timeRemaining, removedOptions, selectedOriginal, answerResult]);
+
+  useEffect(() => () => {
+    if (transitionTimer.current) clearTimeout(transitionTimer.current);
+    if (resultNavigationTimer.current) clearTimeout(resultNavigationTimer.current);
+  }, []);
 
   useEffect(() => {
     if (!currentQuestion?.id || game?.status !== 'playing') return undefined;
@@ -109,42 +148,50 @@ export default function GameScreen({ navigation }) {
     return <SafeAreaView style={styles.safe}><View style={styles.center}><ActivityIndicator size="large" color="#176B5B" /><Text style={styles.body}>Đang tải câu hỏi…</Text></View></SafeAreaView>;
   }
 
-  const correctAnswerLabel = lastAnswerMap?.[answerResult?.correctAnswer] || answerResult?.correctAnswer;
+  const displayQuestion = displayOverride?.question || currentQuestion;
+  const displayOptions = displayOverride?.options || shuffledOptions;
+  const displayLevel = displayOverride?.level ?? currentLevel;
+  const displayPrize = displayOverride?.prize ?? currentPrize;
+  const displayTimeRemaining = displayOverride?.timeRemaining ?? timeRemaining;
+  const displayRemovedOptions = displayOverride?.removedOptions || removedOptions;
+  const displaySelectedOriginal = displayOverride?.selectedOriginal ?? selectedOriginal;
+  const feedbackResult = displayOverride?.answerResult || (feedbackQuestionId === currentQuestion.id ? answerResult : null);
+  const correctAnswerLabel = lastAnswerMap?.[feedbackResult?.correctAnswer] || feedbackResult?.correctAnswer;
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.topline}>
           <View>
-            <Text style={styles.eyebrow}>{isPractice ? `LUYỆN TẬP ${currentLevel} / ${game.total_questions || game.totalQuestions || 10}` : `CÂU HỎI ${currentLevel} / 15`}</Text>
-            {!isPractice ? <Text style={styles.prize}>{Number(currentPrize).toLocaleString('vi-VN')} ₫</Text> : <Text style={styles.prize}>Độ khó: {currentQuestion.difficulty}</Text>}
+            <Text style={styles.eyebrow}>{isPractice ? `LUYỆN TẬP ${displayLevel} / ${game.total_questions || game.totalQuestions || 10}` : `CÂU HỎI ${displayLevel} / 15`}</Text>
+            {!isPractice ? <Text style={styles.prize}>{Number(displayPrize).toLocaleString('vi-VN')} ₫</Text> : <Text style={styles.prize}>Độ khó: {displayQuestion.difficulty}</Text>}
           </View>
           <View style={styles.topActions}>
-            <View style={[styles.timerBadge, timeRemaining <= 10 && styles.timerUrgent]}>
-              <Text style={[styles.timerText, timeRemaining <= 10 && styles.timerTextUrgent]}>◷  {timeRemaining}s</Text>
+            <View style={[styles.timerBadge, displayTimeRemaining <= 10 && styles.timerUrgent]}>
+              <Text style={[styles.timerText, timeRemaining <= 10 && styles.timerTextUrgent]}>◷  {displayTimeRemaining}s</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} onPress={toggleSound} style={styles.soundToggle}>
               <Text style={styles.soundToggleText}>{soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</Text>
             </Pressable>
           </View>
         </View>
-        <View style={styles.timerTrack}><View style={[styles.timerProgress, timeRemaining <= 10 && styles.timerProgressUrgent, { width: `${(timeRemaining / 60) * 100}%` }]} /></View>
-        {!isPractice ? <PrizeLadder currentLevel={currentLevel} /> : null}
-        <View style={styles.questionCard}><Text style={styles.question}>{currentQuestion.text}</Text></View>
-        {answerResult?.isCorrect && !answerResult?.gameOver ? <View accessibilityRole="alert" style={styles.success}><Text style={styles.successText}>✓  Chính xác! Bạn đã lên câu {currentLevel}.</Text>{answerResult.explanation ? <Text style={styles.successText}>{answerResult.explanation}</Text> : null}</View> : null}
-        {isPractice && answerResult && !answerResult.isCorrect && !answerResult.gameOver ? <View accessibilityRole="alert" style={styles.feedbackWrong}><Text style={styles.feedbackWrongText}>Đáp án đúng: {correctAnswerLabel}</Text>{answerResult.explanation ? <Text style={styles.feedbackWrongText}>{answerResult.explanation}</Text> : null}</View> : null}
+        <View style={styles.timerTrack}><View style={[styles.timerProgress, timeRemaining <= 10 && styles.timerProgressUrgent, { width: `${(displayTimeRemaining / 60) * 100}%` }]} /></View>
+        {!isPractice ? <PrizeLadder currentLevel={displayLevel} /> : null}
+        <View style={styles.questionCard}><Text style={styles.question}>{displayQuestion.text}</Text></View>
+        {feedbackResult?.isCorrect && !feedbackResult?.gameOver ? <View accessibilityRole="alert" style={styles.success}><Text style={styles.successText}>✓  Chính xác! Bạn đã lên câu {displayLevel + 1}.</Text>{feedbackResult.explanation ? <Text style={styles.successText}>{feedbackResult.explanation}</Text> : null}</View> : null}
+        {isPractice && feedbackResult && !feedbackResult.isCorrect && !feedbackResult.gameOver ? <View accessibilityRole="alert" style={styles.feedbackWrong}><Text style={styles.feedbackWrongText}>Đáp án đúng: {correctAnswerLabel}</Text>{feedbackResult.explanation ? <Text style={styles.feedbackWrongText}>{feedbackResult.explanation}</Text> : null}</View> : null}
         <View style={styles.options}>
-          {shuffledOptions.map(({ letter, originalLetter, text }) => (
+          {displayOptions.map(({ letter, originalLetter, text }) => (
             <QuestionOption
-              key={`${currentQuestion.id}-${originalLetter}`}
+              key={`${displayQuestion.id}-${originalLetter}`}
               letter={letter}
               text={text}
-              removed={removedOptions.includes(originalLetter)}
+              removed={displayRemovedOptions.includes(originalLetter)}
               disabled={busy}
-              status={feedbackQuestionId === currentQuestion.id && answerResult && !answering
-                ? originalLetter === selectedOriginal
-                  ? answerResult.isCorrect ? 'correct' : 'wrong'
-                  : !answerResult.isCorrect && originalLetter === answerResult.correctAnswer ? 'correct' : undefined
+              status={feedbackResult && !answering
+                ? originalLetter === displaySelectedOriginal
+                  ? feedbackResult.isCorrect ? 'correct' : 'wrong'
+                  : !feedbackResult.isCorrect && originalLetter === feedbackResult.correctAnswer ? 'correct' : undefined
                 : undefined}
               onPress={() => answer(originalLetter)}
             />
