@@ -4,6 +4,22 @@ import { useAudioPlayer } from 'expo-audio';
 
 const SOUND_SETTING_KEY = '@ai-millionaire/sound-enabled';
 
+// Shared across screens so the game and result screen always respect one mute state.
+let soundEnabledCache = true;
+let soundPreferencePromise;
+
+function loadSoundPreference() {
+  if (!soundPreferencePromise) {
+    soundPreferencePromise = AsyncStorage.getItem(SOUND_SETTING_KEY)
+      .then((value) => {
+        soundEnabledCache = value === null ? true : value === 'true';
+        return soundEnabledCache;
+      })
+      .catch(() => soundEnabledCache);
+  }
+  return soundPreferencePromise;
+}
+
 export function useGameAudio() {
   const correct = useAudioPlayer(require('../../assets/audio/correct.wav'));
   const wrong = useAudioPlayer(require('../../assets/audio/wrong.wav'));
@@ -15,35 +31,36 @@ export function useGameAudio() {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(SOUND_SETTING_KEY)
-      .then((value) => {
-        if (!active) return;
-        setEnabled(value === null ? true : value === 'true');
-        setReady(true);
-      })
-      .catch(() => { if (active) setReady(true); });
+    loadSoundPreference().then((value) => {
+      if (!active) return;
+      setEnabled(value);
+      setReady(true);
+    });
     return () => { active = false; };
   }, []);
 
-  const play = useCallback((kind) => {
-    if (!ready || !enabled) return;
+  const play = useCallback(async (kind) => {
+    const preference = await loadSoundPreference();
+    if (!preference || !soundEnabledCache) return;
     const players = [correct, wrong, victory, gameOver];
     const player = ({ correct, wrong, victory, 'game-over': gameOver })[kind];
     if (!player) return;
     const generation = ++playbackGeneration.current;
     players.forEach((item) => item.pause());
     try {
-      Promise.resolve(player.seekTo(0)).then(() => {
-        if (generation === playbackGeneration.current && enabled) player.play();
-      }).catch(() => {});
+      await player.seekTo(0);
+      // Re-check the shared mute flag after the async seek to prevent stale audio
+      // from starting after the player has muted or left the game screen.
+      if (generation === playbackGeneration.current && soundEnabledCache) player.play();
     } catch (_) {
       // Audio playback is optional and must never interrupt gameplay.
     }
-  }, [ready, enabled, correct, wrong, victory, gameOver]);
+  }, [correct, wrong, victory, gameOver]);
 
   const toggle = useCallback(async () => {
     if (!ready) return;
-    const next = !enabled;
+    const next = !soundEnabledCache;
+    soundEnabledCache = next;
     setEnabled(next);
     try { await AsyncStorage.setItem(SOUND_SETTING_KEY, String(next)); } catch (_) {}
     if (!next) {
