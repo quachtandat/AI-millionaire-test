@@ -55,6 +55,8 @@
 - `mobile/package.json`
 - `mobile/package-lock.json`
 - `mobile/src/hooks/useGameAudio.js`
+- `mobile/src/utils/shuffleAnswers.js`
+- `mobile/tests/shuffleAnswers.test.cjs`
 - `mobile/src/components/QuestionOption.js`
 - `mobile/src/screens/game/GameScreen.js`
 - `mobile/src/screens/game/ResultScreen.js`
@@ -76,10 +78,15 @@ No Backend source, database schema/configuration, API endpoint, HTTP method, req
 ## Verification status
 
 - JSON syntax: `package.json` and `package-lock.json` parse successfully.
+- Dependency install: GitHub Actions `npm ci` completed successfully.
+- Shuffle unit tests: 3/3 passed (original-key/content preservation, reversible display mapping, incomplete-option handling).
+- Android JS bundle: `npx expo export --platform android` completed successfully and included all four WAV assets.
 - GitHub source: all changed files are present on `main`.
 - Automated Android build workflow: configured to run `npm ci`, `expo install --check`, EAS Android preview build, APK download and artifact upload.
 - Physical-device UI testing: pending; this environment cannot launch an Android handset or emulator.
-- APK build: blocked until the repository has an `EXPO_TOKEN` Actions secret. The workflow checks this prerequisite and will then build with the existing `preview` profile, which is configured for APK output.
+- APK build: blocked until the repository has an `EXPO_TOKEN` Actions secret. The latest workflow run stopped at this explicit prerequisite; EAS build, APK download and artifact upload were not started.
+- Expo compatibility check reports pre-existing patch-version drift for Expo, Expo Status Bar, React Native and React Native Screens. Those versions were intentionally left unchanged under the project's no-upgrade constraint.
+- `npm ci` reported 8 dependency-tree vulnerabilities (4 moderate, 2 high, 2 critical). No automated dependency fixes were applied because they could alter protected dependency versions. The workflow checks this prerequisite and will then build with the existing `preview` profile, which is configured for APK output.
 
 ## Manual device test checklist
 
