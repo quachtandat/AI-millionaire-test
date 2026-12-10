@@ -30,7 +30,7 @@ export default function GameScreen({ navigation }) {
     () => Object.fromEntries(shuffledOptions.map(({ letter, originalLetter }) => [originalLetter, letter])),
     [shuffledOptions],
   );
-  const busy = answering || timingOut || lifelineLoading || timeRemaining === 0 || Boolean(displayOverride);
+  const busy = answering || timingOut || lifelineLoading || timeRemaining === 0 || Boolean(displayOverride) || Boolean(answerResult?.gameOver);
   const isPractice = game?.game_mode === 'practice';
 
   const confirmStop = useCallback(() => {
@@ -168,14 +168,14 @@ export default function GameScreen({ navigation }) {
           </View>
           <View style={styles.topActions}>
             <View style={[styles.timerBadge, displayTimeRemaining <= 10 && styles.timerUrgent]}>
-              <Text style={[styles.timerText, timeRemaining <= 10 && styles.timerTextUrgent]}>◷  {displayTimeRemaining}s</Text>
+              <Text style={[styles.timerText, displayTimeRemaining <= 10 && styles.timerTextUrgent]}>◷  {displayTimeRemaining}s</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} onPress={toggleSound} style={styles.soundToggle}>
               <Text style={styles.soundToggleText}>{soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt'}</Text>
             </Pressable>
           </View>
         </View>
-        <View style={styles.timerTrack}><View style={[styles.timerProgress, timeRemaining <= 10 && styles.timerProgressUrgent, { width: `${(displayTimeRemaining / 60) * 100}%` }]} /></View>
+        <View style={styles.timerTrack}><View style={[styles.timerProgress, displayTimeRemaining <= 10 && styles.timerProgressUrgent, { width: `${(displayTimeRemaining / 60) * 100}%` }]} /></View>
         {!isPractice ? <PrizeLadder currentLevel={displayLevel} /> : null}
         <View style={styles.questionCard}><Text style={styles.question}>{displayQuestion.text}</Text></View>
         {feedbackResult?.isCorrect && !feedbackResult?.gameOver ? <View accessibilityRole="alert" style={styles.success}><Text style={styles.successText}>✓  Chính xác! Bạn đã lên câu {displayLevel + 1}.</Text>{feedbackResult.explanation ? <Text style={styles.successText}>{feedbackResult.explanation}</Text> : null}</View> : null}
