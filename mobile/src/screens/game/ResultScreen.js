@@ -30,8 +30,11 @@ export default function ResultScreen({ navigation, route }) {
   useEffect(() => {
     if (!soundReady || !answerResult?.gameOver || playedEndResult.current === answerResult) return;
     playedEndResult.current = answerResult;
+    // Do not enqueue a win/loss sound while muted. This also prevents a delayed
+    // effect from firing if the preference finishes loading after the result.
+    if (!soundEnabled) return;
     playSound(won ? 'victory' : 'game-over');
-  }, [answerResult, soundReady, won, playSound]);
+  }, [answerResult, soundReady, soundEnabled, won, playSound]);
 
   const playAgain = async () => {
     dispatch(clearGame());
