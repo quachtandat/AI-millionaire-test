@@ -45,40 +45,47 @@ export function useGameAudio() {
   }, []);
 
   const play = useCallback(async (kind) => {
-    const preference = await loadSoundPreference();
-    if (!preference || !soundEnabledCache) return;
+    await loadSoundPreference();
+    // Read the shared preference at the moment of playback. Both game and result
+    // screens use this same value, so a mute action takes effect immediately.
+    if (!soundEnabledCache) return;
+
     const players = [correct, wrong, victory, gameOver];
     const player = ({ correct, wrong, victory, 'game-over': gameOver })[kind];
     const status = ({ correct: correctStatus, wrong: wrongStatus, victory: victoryStatus, 'game-over': gameOverStatus })[kind];
     if (!player || !status) return;
+
     if (!status.isLoaded) {
-      // Keep the first feedback event until the bundled WAV has finished loading.
       pendingKind.current = kind;
       return;
     }
+
     const generation = ++playbackGeneration.current;
     players.forEach((item) => item.pause());
     try {
       await player.seekTo(0);
-      // Re-check the shared mute flag after the async seek to prevent stale audio
-      // from starting after the player has muted or left the game screen.
-      if (generation === playbackGeneration.current && soundEnabledCache) player.play();
+      if (generation !== playbackGeneration.current || !soundEnabledCache) return;
+      player.play();
     } catch (_) {
-      // Audio playback is optional and must never interrupt gameplay.
+      // Sound effects must never interrupt gameplay.
     }
   }, [correct, wrong, victory, gameOver, correctStatus, wrongStatus, victoryStatus, gameOverStatus]);
 
-  const playersLoaded = correctStatus.isLoaded && wrongStatus.isLoaded && victoryStatus.isLoaded && gameOverStatus.isLoaded;
+  // Retry as soon as the requested WAV is ready; do not wait for unrelated files.
+  const pendingStatus = pendingKind.current === 'correct' ? correctStatus
+    : pendingKind.current === 'wrong' ? wrongStatus
+      : pendingKind.current === 'victory' ? victoryStatus
+        : pendingKind.current === 'game-over' ? gameOverStatus : null;
   useEffect(() => {
-    if (!playersLoaded || !pendingKind.current) return;
+    if (!pendingStatus?.isLoaded || !pendingKind.current || !soundEnabledCache) return;
     const kind = pendingKind.current;
     pendingKind.current = null;
     play(kind);
-  }, [playersLoaded, play]);
+  }, [pendingStatus?.isLoaded, play]);
 
   const toggle = useCallback(async () => {
     if (!ready) return;
-    const next = !soundEnabledCache;
+    const next = !enabled;
     soundEnabledCache = next;
     setEnabled(next);
     try { await AsyncStorage.setItem(SOUND_SETTING_KEY, String(next)); } catch (_) {}
