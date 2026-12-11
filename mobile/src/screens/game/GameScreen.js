@@ -66,9 +66,15 @@ export default function GameScreen({ navigation }) {
 
   useEffect(() => {
     if (!soundReady || !answerResult || soundedAnswer.current === answerResult) return;
+    // Mark this result once even when muted, so enabling sound later does not
+    // unexpectedly play an old answer effect.
     soundedAnswer.current = answerResult;
+    if (!soundEnabled) return;
+    // A final incorrect answer is handled only by ResultScreen's game-over cue.
+    // Do not play the ordinary "wrong" cue and then a second loss cue.
+    if (answerResult.gameOver) return;
     playSound(answerResult.isCorrect ? 'correct' : 'wrong');
-  }, [answerResult, soundReady, playSound]);
+  }, [answerResult, soundReady, soundEnabled, playSound]);
 
   useEffect(() => {
     setTimeRemaining(60);
